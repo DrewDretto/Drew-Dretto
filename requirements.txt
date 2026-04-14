@@ -1,0 +1,18 @@
+# RAWZ Jarvis — Python Dependencies
+# Install all with: pip install -r requirements.txt
+
+# Core
+anthropic>=0.30.0
+python-dotenv>=1.0.0
+
+# Google APIs (Calendar + Gmail)
+google-auth>=2.23.0
+google-auth-oauthlib>=1.1.0
+google-auth-httplib2>=0.1.1
+google-api-python-client>=2.100.0
+
+# Airtable
+pyairtable>=2.2.0
+
+# Voice output (optional — only needed with --voice flag)
+elevenlabs>=1.2.0

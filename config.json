@@ -1,0 +1,20 @@
+{
+  "default_client": "drew",
+  "clients": {
+    "drew": {
+      "name": "Drew",
+      "business": "Creator's Isle LLC",
+      "airtable_base_id": "",
+      "calendar_id": "primary",
+      "email": "",
+      "content_style": "cinematic, high contrast, premium brand aesthetic",
+      "active_clients": ["Speed Vegas", "Casey Zeman", "Ozama"],
+      "airtable_tables": {
+        "leads": "Leads",
+        "clients": "Clients",
+        "content_schedule": "Content Schedule"
+      },
+      "voice_id": ""
+    }
+  }
+}

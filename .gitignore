@@ -1,0 +1,29 @@
+# Secrets — never commit these
+.env
+credentials.json
+calendar_token.json
+gmail_token.json
+*_token.json
+*_credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
