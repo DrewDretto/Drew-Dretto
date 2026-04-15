@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>RAWZ Jarvis</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    /* ── Reset + Variables ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #07060f;
+      --surface:      #0e0c1a;
+      --surface2:     #14112399;
+      --border:       #1e1930;
+      --accent:       #7c3aed;
+      --accent-glow:  rgba(124, 58, 237, 0.25);
+      --accent-light: #a78bfa;
+      --accent-dim:   #4c2899;
+      --text:         #e8e4ff;
+      --text-muted:   #6b6888;
+      --online:       #22c55e;
+      --offline:      #2a2640;
+      --jarvis-bg:    #0e0c1a;
+      --user-bg:      #130f24;
+      --font:         -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────── */
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-ring {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      flex-shrink: 0;
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--online);
+      animation: pulse-core 2.4s ease-in-out infinite;
+    }
+    .pulse-ring::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--online);
+      animation: pulse-ring 2.4s ease-in-out infinite;
+      opacity: 0;
+    }
+    @keyframes pulse-core {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.7; transform: scale(0.85); }
+    }
+    @keyframes pulse-ring {
+      0%   { transform: scale(0.8); opacity: 0.6; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+    }
+
+    /* Connector status pills */
+    .connectors {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .conn-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 9px;
+      transition: border-color 0.3s, color 0.3s;
+    }
+    .conn-pill.online {
+      color: var(--online);
+      border-color: rgba(34,197,94,0.2);
+    }
+
+    .conn-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--offline);
+      flex-shrink: 0;
+    }
+    .conn-pill.online .conn-dot { background: var(--online); }
+
+    /* ── Chat area ─────────────────────────────────────────────── */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      scroll-behavior: smooth;
+    }
+    #chat::-webkit-scrollbar { width: 4px; }
+    #chat::-webkit-scrollbar-track { background: transparent; }
+    #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── Messages ──────────────────────────────────────────────── */
+    .msg-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      animation: fadein 0.25s ease;
+    }
+    @keyframes fadein {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-wrap.jarvis { align-items: flex-start; }
+    .msg-wrap.user   { align-items: flex-end; }
+
+    .msg-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+    .msg-wrap.jarvis .msg-label { color: var(--accent-light); }
+
+    .msg-bubble {
+      max-width: 100%;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      border: 1px solid var(--border);
+    }
+
+    .msg-wrap.jarvis .msg-bubble {
+      background: var(--jarvis-bg);
+      border-color: var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px 12px 12px 12px;
+      color: var(--text);
+    }
+
+    .msg-wrap.user .msg-bubble {
+      background: var(--user-bg);
+      border-color: var(--accent-dim);
+      border-radius: 12px 4px 12px 12px;
+      color: #c4baff;
+    }
+
+    /* Markdown inside messages */
+    .msg-bubble p  { margin-bottom: 0.6em; }
+    .msg-bubble p:last-child { margin-bottom: 0; }
+    .msg-bubble strong { color: var(--accent-light); font-weight: 600; }
+    .msg-bubble em     { color: #c4baff; }
+    .msg-bubble ul, .msg-bubble ol {
+      padding-left: 1.4em;
+      margin-bottom: 0.6em;
+    }
+    .msg-bubble li { margin-bottom: 0.25em; }
+    .msg-bubble h1, .msg-bubble h2, .msg-bubble h3 {
+      color: var(--accent-light);
+      font-weight: 600;
+      margin: 0.8em 0 0.4em;
+    }
+    .msg-bubble h1 { font-size: 1.05em; letter-spacing: 0.08em; text-transform: uppercase; }
+    .msg-bubble h2 { font-size: 1em; }
+    .msg-bubble h3 { font-size: 0.95em; }
+
+    /* Code / prompt blocks */
+    .msg-bubble pre {
+      background: #0a0818;
+      border: 1px solid var(--accent-dim);
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      margin: 10px 0;
+      position: relative;
+    }
+    .msg-bubble code {
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 12.5px;
+      color: #c4baff;
+    }
+    .msg-bubble pre code { background: none; padding: 0; }
+    .msg-bubble :not(pre) > code {
+      background: rgba(124,58,237,0.15);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: var(--accent-light);
+    }
+
+    /* Copy button on code blocks */
+    .copy-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: var(--accent-dim);
+      color: var(--accent-light);
+      border: none;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .copy-btn:hover { opacity: 1; }
+
+    /* ── Typing indicator ───────────────────────────────────────── */
+    .typing-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+      animation: fadein 0.25s ease;
+    }
+
+    .typing-bubble {
+      background: var(--jarvis-bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px 12px 12px 12px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.4;
+      animation: typing-bounce 1.4s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing-bounce {
+      0%, 60%, 100% { opacity: 0.4; transform: scale(1); }
+      30%            { opacity: 1;   transform: scale(1.3); }
+    }
+
+    /* ── Empty state ───────────────────────────────────────────── */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 40px 20px;
+      pointer-events: none;
+    }
+    .empty-icon {
+      font-size: 32px;
+      opacity: 0.3;
+      margin-bottom: 4px;
+    }
+    .empty-state p { font-size: 13px; letter-spacing: 0.04em; }
+
+    /* ── Input area ─────────────────────────────────────────────── */
+    .input-area {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    #msg-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      padding: 11px 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+    }
+    #msg-input::placeholder { color: var(--text-muted); }
+    #msg-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    #send-btn {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-size: 16px;
+    }
+    #send-btn:hover   { background: #6d28d9; }
+    #send-btn:active  { transform: scale(0.93); }
+    #send-btn:disabled { background: var(--accent-dim); opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── Divider / date stamp ────────────────────────────────────── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Mobile tweaks ─────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      header { padding: 12px 14px; }
+      .brand-name { font-size: 12px; }
+      .conn-pill { font-size: 9px; padding: 2px 7px; }
+      #chat { padding: 16px 14px; gap: 14px; }
+      .msg-bubble { font-size: 14px; padding: 12px 14px; }
+      .input-area { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="pulse-ring"></div>
+      <span class="brand-name">Jarvis</span>
+    </div>
+    <div class="connectors" id="connectors">
+      <div class="conn-pill" data-conn="calendar">
+        <span class="conn-dot"></span>Cal
+      </div>
+      <div class="conn-pill" data-conn="airtable">
+        <span class="conn-dot"></span>AT
+      </div>
+      <div class="conn-pill" data-conn="email">
+        <span class="conn-dot"></span>Mail
+      </div>
+      <div class="conn-pill online" data-conn="higgsfield">
+        <span class="conn-dot"></span>HF
+      </div>
+    </div>
+  </header>
+
+  <!-- Chat -->
+  <div id="chat">
+    <div class="empty-state" id="empty">
+      <div class="empty-icon">◈</div>
+      <p>Loading briefing...</p>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <input
+      type="text"
+      id="msg-input"
+      placeholder="Ask Jarvis anything..."
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      disabled
+    >
+    <button id="send-btn" disabled title="Send">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+  const chat     = document.getElementById('chat');
+  const input    = document.getElementById('msg-input');
+  const sendBtn  = document.getElementById('send-btn');
+  const empty    = document.getElementById('empty');
+  let   busy     = false;
+
+  // ── Markdown renderer config ────────────────────────────────────
+  marked.setOptions({ breaks: true, gfm: true });
+
+  // ── Utilities ───────────────────────────────────────────────────
+  function scrollBottom() {
+    chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+  }
+
+  function removeEmpty() {
+    if (empty && empty.parentNode) empty.remove();
+  }
+
+  function addDivider(label) {
+    const d = document.createElement('div');
+    d.className = 'divider';
+    d.textContent = label;
+    chat.appendChild(d);
+  }
+
+  function addMessage(role, text) {
+    removeEmpty();
+    const wrap   = document.createElement('div');
+    wrap.className = `msg-wrap ${role}`;
+
+    const label  = document.createElement('div');
+    label.className = 'msg-label';
+    label.textContent = role === 'jarvis' ? 'Jarvis' : 'Drew';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.innerHTML = role === 'jarvis' ? marked.parse(text) : escapeHtml(text);
+
+    // Add copy buttons to code blocks inside Jarvis messages
+    if (role === 'jarvis') {
+      bubble.querySelectorAll('pre').forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className   = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.onclick     = () => {
+          const code = pre.querySelector('code');
+          navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+          btn.textContent = 'Copied';
+          setTimeout(() => btn.textContent = 'Copy', 1800);
+        };
+        pre.style.position = 'relative';
+        pre.appendChild(btn);
+      });
+    }
+
+    wrap.appendChild(label);
+    wrap.appendChild(bubble);
+    chat.appendChild(wrap);
+    scrollBottom();
+    return wrap;
+  }
+
+  function showTyping() {
+    removeEmpty();
+    const wrap   = document.createElement('div');
+    wrap.className = 'typing-wrap';
+    wrap.id        = 'typing';
+
+    const label  = document.createElement('div');
+    label.className = 'msg-label';
+    label.style.color = 'var(--accent-light)';
+    label.textContent = 'Jarvis';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'typing-bubble';
+    [0,1,2].forEach(() => {
+      const d = document.createElement('div');
+      d.className = 'typing-dot';
+      bubble.appendChild(d);
+    });
+
+    wrap.appendChild(label);
+    wrap.appendChild(bubble);
+    chat.appendChild(wrap);
+    scrollBottom();
+  }
+
+  function hideTyping() {
+    const t = document.getElementById('typing');
+    if (t) t.remove();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function setReady(yes) {
+    busy           = !yes;
+    input.disabled = !yes;
+    sendBtn.disabled = !yes;
+    if (yes) input.focus();
+  }
+
+  // ── Connector status ────────────────────────────────────────────
+  async function loadStatus() {
+    try {
+      const r = await fetch('/api/status');
+      const s = await r.json();
+      document.querySelectorAll('.conn-pill[data-conn]').forEach(pill => {
+        const key = pill.dataset.conn;
+        if (s[key]) pill.classList.add('online');
+      });
+    } catch (_) {}
+  }
+
+  // ── Morning briefing ────────────────────────────────────────────
+  async function loadBriefing() {
+    addDivider(new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }));
+    showTyping();
+    try {
+      const r    = await fetch('/api/briefing', { method: 'POST' });
+      const data = await r.json();
+      hideTyping();
+      addMessage('jarvis', data.response);
+    } catch (e) {
+      hideTyping();
+      addMessage('jarvis', 'Could not reach the server. Make sure `python web_app.py` is running.');
+    }
+    setReady(true);
+  }
+
+  // ── Send message ─────────────────────────────────────────────────
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text || busy) return;
+
+    input.value = '';
+    setReady(false);
+    addMessage('user', text);
+    showTyping();
+
+    try {
+      const r    = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await r.json();
+      hideTyping();
+      addMessage('jarvis', data.response || data.error || 'No response.');
+    } catch (e) {
+      hideTyping();
+      addMessage('jarvis', 'Connection error — check the server.');
+    }
+    setReady(true);
+  }
+
+  // ── Event listeners ──────────────────────────────────────────────
+  sendBtn.addEventListener('click', sendMessage);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  // ── Boot sequence ─────────────────────────────────────────────────
+  (async () => {
+    await loadStatus();
+    await loadBriefing();
+  })();
+</script>
+</body>
+</html>
